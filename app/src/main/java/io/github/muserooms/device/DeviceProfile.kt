@@ -21,10 +21,10 @@ internal data class DeviceProfile(
                 // Its call volume has 5 steps to the music's 30: following the music, the lowest became the third.
                 voice = VoiceTuning(keepsCallVolume = true, percent = 25),
             ),
-            // Xiaomi Mi 5X on crDroid 7.4: the usual way hears speech at rms 3-18 (best score 0.08);
-            // plain digital gain up to 16x only woke it now and then, so try unprocessed stereo.
+            // Xiaomi Mi 5X on crDroid 7.4: the usual way hears speech at rms 3-18 (best score 0.08),
+            // so frames are made louder; unprocessed stereo left calls deaf on this model.
             "tiffany" to DeviceProfile(
-                mic = MicTuning(stereo = StereoMicTuning(right = true, mostGain = 10.0)),
+                mic = MicTuning(gain = 10.0),
             ),
         )
 
