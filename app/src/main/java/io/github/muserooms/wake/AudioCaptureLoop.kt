@@ -4,6 +4,7 @@ import android.util.Log
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.device.DeviceProfile
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.state.MuseRoomsUiState
@@ -39,6 +40,28 @@ internal class AudioCaptureLoop(
 
     private companion object {
         const val TAG = "MuseRooms"
+
+        /**
+         * Makes a frame louder in place, by this model's [io.github.muserooms.device.MicTuning.gain].
+         * Past half of full scale the rest is squeezed, so loud speech near the phone is not cut flat.
+         */
+        fun amplify(pcm: ByteArray) {
+            val gain = DeviceProfile.current.mic.gain
+            if (gain == 1.0) return
+            var i = 0
+            while (i + 1 < pcm.size) {
+                val sample = (pcm[i].toInt() and 0xFF) or (pcm[i + 1].toInt() shl 8)
+                val signed = if (sample >= 32768) sample - 65536 else sample
+                var louder = signed * gain
+                val knee = 16000.0
+                if (louder > knee) louder = knee + (louder - knee) / 4
+                if (louder < -knee) louder = -knee + (louder + knee) / 4
+                val out = louder.toInt().coerceIn(-32768, 32767)
+                pcm[i] = (out and 0xFF).toByte()
+                pcm[i + 1] = ((out shr 8) and 0xFF).toByte()
+                i += 2
+            }
+        }
     }
 
     /** Opens the microphone anew. In turn with [ensureAudioLoop], which comes from other threads. */
@@ -88,6 +111,7 @@ internal class AudioCaptureLoop(
             while (isActive && _state.value.hasMicPermission && !loan.wanted && !(deaf && !WakeWords.state.value.unreadable)) {
                 val generation = wakeCalls.generation
                 val pcmBytes = record.nextFrame()
+                amplify(pcmBytes)
                 if (!hearing.hear(pcmBytes, generation)) break
             }
             if (loan.wanted) {

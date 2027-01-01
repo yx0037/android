@@ -21,6 +21,11 @@ internal data class DeviceProfile(
                 // Its call volume has 5 steps to the music's 30: following the music, the lowest became the third.
                 voice = VoiceTuning(keepsCallVolume = true, percent = 25),
             ),
+            // Xiaomi Mi 5X on crDroid 7.4: the wake path hears speech at rms 3-18 (best score 0.08),
+            // far too quiet to trigger, while ordinary recording and calls are fine.
+            "tiffany" to DeviceProfile(
+                mic = MicTuning(gain = 16.0),
+            ),
         )
 
         fun of(codeName: String?): DeviceProfile = MODELS[codeName?.lowercase()] ?: DeviceProfile()
@@ -47,6 +52,8 @@ internal data class ScreenTuning(
 internal data class MicTuning(
     /** Opened in stereo, unprocessed, for one of its channels; null opens it the usual way. */
     val stereo: StereoMicTuning? = null,
+    /** How many times louder each frame is made before it is heard; 1 leaves it as opened. */
+    val gain: Double = 1.0,
 )
 
 internal data class StereoMicTuning(
