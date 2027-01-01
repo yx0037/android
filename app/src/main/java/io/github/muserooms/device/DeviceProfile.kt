@@ -24,7 +24,7 @@ internal data class DeviceProfile(
             // Xiaomi Mi 5X on crDroid 7.4: the wake path hears speech at rms 3-18 (best score 0.08),
             // far too quiet to trigger, while ordinary recording and calls are fine.
             "tiffany" to DeviceProfile(
-                mic = MicTuning(gain = 4.0),
+                mic = MicTuning(gain = 10.0),
             ),
         )
 
